@@ -1,0 +1,8 @@
+{
+  "/dashboard/page": "app/dashboard/page.js",
+  "/page": "app/page.js",
+  "/character/create/page": "app/character/create/page.js",
+  "/maps/editor/page": "app/maps/editor/page.js",
+  "/api/ai/generate-map/route": "app/api/ai/generate-map/route.js",
+  "/maps/page": "app/maps/page.js"
+}

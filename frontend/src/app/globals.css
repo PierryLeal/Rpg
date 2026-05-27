@@ -1,0 +1,218 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Merriweather:wght@300;400;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@layer base {
+  :root {
+    --font-cinzel: 'Cinzel', serif;
+    --font-merriweather: 'Merriweather', serif;
+    --font-inter: 'Inter', sans-serif;
+  }
+
+  * {
+    @apply border-dnd-stone/30;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #1A1208;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #C9A84C;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #E8CC7A;
+  }
+}
+
+@layer components {
+  /* ─── D&D Themed Components ─────────────────────────── */
+
+  .dnd-panel {
+    @apply bg-dnd-dark-bg/90 border border-dnd-gold/30 rounded-lg backdrop-blur-sm;
+    background-image:
+      linear-gradient(135deg, rgba(201, 168, 76, 0.03) 0%, transparent 50%),
+      linear-gradient(225deg, rgba(139, 26, 26, 0.03) 0%, transparent 50%);
+  }
+
+  .dnd-panel-parchment {
+    @apply bg-dnd-parchment/95 border border-dnd-gold/50 rounded-lg text-dnd-dark-bg;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+  }
+
+  .dnd-title {
+    @apply font-cinzel font-bold text-dnd-gold;
+    text-shadow: 0 0 20px rgba(201, 168, 76, 0.4);
+  }
+
+  .dnd-subtitle {
+    @apply font-cinzel text-dnd-gold/70;
+  }
+
+  .dnd-text {
+    @apply font-merriweather text-dnd-parchment/90;
+  }
+
+  .btn-dnd-primary {
+    @apply font-cinzel font-semibold text-dnd-dark-bg bg-gradient-to-b from-dnd-gold-light to-dnd-gold
+           border border-dnd-gold/50 rounded px-6 py-3
+           hover:from-dnd-gold hover:to-dnd-gold/80
+           active:scale-95 transition-all duration-200
+           shadow-dnd hover:shadow-dnd-lg;
+  }
+
+  .btn-dnd-secondary {
+    @apply font-cinzel font-semibold text-dnd-gold bg-transparent
+           border border-dnd-gold/50 rounded px-6 py-3
+           hover:bg-dnd-gold/10 hover:border-dnd-gold
+           active:scale-95 transition-all duration-200;
+  }
+
+  .btn-dnd-danger {
+    @apply font-cinzel font-semibold text-white bg-gradient-to-b from-red-700 to-dnd-dark-red
+           border border-red-800/50 rounded px-6 py-3
+           hover:from-red-600 hover:to-red-800
+           active:scale-95 transition-all duration-200;
+  }
+
+  .input-dnd {
+    @apply bg-dnd-shadow/80 border border-dnd-stone/50 rounded px-4 py-2.5
+           text-dnd-parchment font-merriweather placeholder:text-dnd-stone-light/50
+           focus:outline-none focus:border-dnd-gold/70 focus:ring-1 focus:ring-dnd-gold/30
+           transition-all duration-200 w-full;
+  }
+
+  .stat-box {
+    @apply flex flex-col items-center justify-center p-3
+           bg-dnd-shadow/60 border border-dnd-gold/20 rounded
+           hover:border-dnd-gold/50 transition-colors cursor-default;
+  }
+
+  .stat-label {
+    @apply text-xs font-cinzel text-dnd-gold/60 uppercase tracking-widest;
+  }
+
+  .stat-value {
+    @apply text-2xl font-cinzel font-bold text-dnd-gold;
+  }
+
+  .stat-modifier {
+    @apply text-sm font-cinzel text-dnd-parchment/70;
+  }
+
+  /* HP Bar */
+  .hp-bar {
+    @apply h-3 rounded-full bg-dnd-shadow/80 border border-dnd-dark-red/30 overflow-hidden;
+  }
+
+  .hp-fill {
+    @apply h-full rounded-full transition-all duration-500;
+    background: linear-gradient(90deg, #6B0000, #8B1A1A, #C0392B);
+  }
+
+  /* Dice styles */
+  .dice-face {
+    @apply flex items-center justify-center rounded font-cinzel font-bold text-dnd-gold
+           bg-gradient-to-br from-dnd-stone to-dnd-shadow
+           border-2 border-dnd-gold/40
+           hover:border-dnd-gold hover:shadow-dnd cursor-pointer
+           transition-all duration-200 select-none;
+  }
+
+  /* Ornament divider */
+  .dnd-divider {
+    @apply flex items-center gap-3 my-4;
+  }
+
+  .dnd-divider::before,
+  .dnd-divider::after {
+    content: '';
+    @apply flex-1 h-px bg-gradient-to-r from-transparent via-dnd-gold/40 to-transparent;
+  }
+
+  /* Map tile hover */
+  .map-tile {
+    @apply transition-all duration-150 cursor-pointer;
+  }
+
+  .map-tile:hover {
+    filter: brightness(1.3);
+  }
+
+  /* Spell slot indicator */
+  .spell-slot {
+    @apply w-5 h-5 rounded-full border-2 border-dnd-magic-purple/60
+           transition-all duration-200 cursor-pointer;
+  }
+
+  .spell-slot.used {
+    @apply bg-transparent border-dnd-stone/40;
+  }
+
+  .spell-slot.available {
+    @apply bg-dnd-magic-purple/60 border-dnd-magic-purple
+           hover:bg-dnd-magic-purple shadow-[0_0_8px_rgba(107,47,160,0.6)];
+  }
+
+  /* Chat bubble */
+  .chat-bubble {
+    @apply rounded-lg p-3 max-w-[80%] font-merriweather text-sm;
+  }
+
+  .chat-bubble.own {
+    @apply bg-dnd-deep-blue/80 border border-dnd-deep-blue ml-auto text-right;
+  }
+
+  .chat-bubble.other {
+    @apply bg-dnd-stone/40 border border-dnd-stone/30;
+  }
+
+  .chat-bubble.system {
+    @apply bg-dnd-gold/10 border border-dnd-gold/20 mx-auto text-center text-dnd-gold/80 italic text-xs;
+  }
+
+  .chat-bubble.dice {
+    @apply bg-gradient-to-br from-dnd-magic-purple/20 to-dnd-dark-bg
+           border border-dnd-magic-purple/40 mx-auto text-center;
+  }
+}
+
+@layer utilities {
+  .text-shadow-gold {
+    text-shadow: 0 0 20px rgba(201, 168, 76, 0.5);
+  }
+
+  .text-shadow-red {
+    text-shadow: 0 0 20px rgba(139, 26, 26, 0.8);
+  }
+
+  .glow-gold {
+    box-shadow: 0 0 15px rgba(201, 168, 76, 0.4);
+  }
+
+  .glow-red {
+    box-shadow: 0 0 15px rgba(139, 26, 26, 0.6);
+  }
+
+  .glow-magic {
+    box-shadow: 0 0 20px rgba(107, 47, 160, 0.5);
+  }
+
+  .parchment-border {
+    border-image: linear-gradient(135deg, #C9A84C, #8B6914, #C9A84C) 1;
+  }
+}

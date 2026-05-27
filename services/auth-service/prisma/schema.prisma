@@ -1,0 +1,137 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(PLAYER)
+  avatar       String?
+  bio          String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  characters   Character[]
+  campaigns    Campaign[]  @relation("DMCampaigns")
+  playerSessions CampaignPlayer[]
+
+  @@map("users")
+}
+
+model Character {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name      String
+  race      String
+  class     String
+  subclass  String?
+  level     Int      @default(1)
+  background String
+  alignment  String?
+
+  // Atributos base
+  strength     Int @default(10)
+  dexterity    Int @default(10)
+  constitution Int @default(10)
+  intelligence Int @default(10)
+  wisdom       Int @default(10)
+  charisma     Int @default(10)
+
+  // Combate
+  hitPoints    Int @map("hit_points")
+  maxHitPoints Int @map("max_hit_points")
+  tempHitPoints Int @default(0) @map("temp_hit_points")
+  armorClass   Int @default(10) @map("armor_class")
+  initiative   Int @default(0)
+  speed        Int @default(30)
+  hitDice      String @map("hit_dice")
+
+  // Experiência
+  experiencePoints Int @default(0) @map("experience_points")
+
+  // Traços
+  personalityTraits String? @map("personality_traits")
+  ideals            String?
+  bonds             String?
+  flaws             String?
+  backstory         String?
+
+  // JSON fields
+  savingThrows  Json @map("saving_throws")
+  skills        Json
+  inventory     Json @default("[]")
+  spells        Json @default("[]")
+  features      Json @default("[]")
+  equipment     Json @default("[]")
+
+  avatar   String?
+  isAlive  Boolean @default(true) @map("is_alive")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("characters")
+}
+
+model Campaign {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  dmId        String   @map("dm_id")
+  dm          User     @relation("DMCampaigns", fields: [dmId], references: [id])
+  setting     String?
+  isActive    Boolean  @default(true) @map("is_active")
+  imageUrl    String?  @map("image_url")
+
+  players  CampaignPlayer[]
+  sessions Session[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("campaigns")
+}
+
+model CampaignPlayer {
+  id          String    @id @default(cuid())
+  campaignId  String    @map("campaign_id")
+  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId      String    @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime  @default(now()) @map("joined_at")
+
+  @@unique([campaignId, userId])
+  @@map("campaign_players")
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  campaignId  String   @map("campaign_id")
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name        String
+  notes       String?
+  mapData     Json?    @map("map_data")
+  startedAt   DateTime? @map("started_at")
+  endedAt     DateTime? @map("ended_at")
+  isActive    Boolean  @default(false) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("sessions")
+}
+
+enum Role {
+  PLAYER
+  DM
+  ADMIN
+}

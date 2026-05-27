@@ -1,0 +1,211 @@
+# ─────────────────────────────────────────────────────────
+# Taverna Digital — Docker Compose (Desenvolvimento)
+#
+# Serviços implementados e prontos para rodar:
+#   ✅ postgres        — porta HOST 5436 (interna 5432)
+#   ✅ mongodb         — porta HOST 27017
+#   ✅ redis           — porta HOST 6379
+#   ✅ auth-service    — porta HOST 3001
+#   ✅ character-service — porta HOST 3003
+#   ✅ chat-service    — porta HOST 3005
+#   ✅ gateway (Nginx) — porta HOST 8080
+#
+# Serviços pendentes de implementação (comentados):
+#   🚧 user-service    — aguardando código
+#   🚧 map-service     — aguardando código
+#   🚧 frontend        — rodar localmente com: cd frontend && npm run dev
+# ─────────────────────────────────────────────────────────
+
+services:
+
+  # ─── Bancos de Dados ─────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: rpg_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rpgadmin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rpgsecret}
+      POSTGRES_DB: ${POSTGRES_DB:-rpgplatform}
+    ports:
+      # 5436 no HOST → 5432 dentro do container
+      # Use 5436 para conectar via DBeaver/psql da sua máquina
+      # Os serviços internos continuam usando postgres:5432 normalmente
+      - "5436:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rpgadmin} -d ${POSTGRES_DB:-rpgplatform}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - rpg_network
+
+  mongodb:
+    image: mongo:7-jammy
+    container_name: rpg_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-rpgadmin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-rpgsecret}
+      MONGO_INITDB_DATABASE: rpg_events
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - rpg_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: rpg_redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:-rpgsecret}
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-rpgsecret}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - rpg_network
+
+  # ─── Microsserviços ───────────────────────────────────
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: rpg_auth
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      # Internamente: postgres:5432 (rede Docker, sem conflito de porta)
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rpgadmin}:${POSTGRES_PASSWORD:-rpgsecret}@postgres:5432/${POSTGRES_DB:-rpgplatform}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-rpgsecret}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-change-in-prod}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-super-secret-refresh-key}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/auth-service/src:/app/src
+    networks:
+      - rpg_network
+
+  character-service:
+    build:
+      context: ./services/character-service
+      dockerfile: Dockerfile
+    container_name: rpg_characters
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rpgadmin}:${POSTGRES_PASSWORD:-rpgsecret}@postgres:5432/${POSTGRES_DB:-rpgplatform}
+      JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-change-in-prod}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./services/character-service/src:/app/src
+    networks:
+      - rpg_network
+
+  chat-service:
+    build:
+      context: ./services/chat-service
+      dockerfile: Dockerfile
+    container_name: rpg_chat
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3005
+      MONGO_URL: mongodb://${MONGO_USER:-rpgadmin}:${MONGO_PASSWORD:-rpgsecret}@mongodb:27017/rpg_events?authSource=admin
+      REDIS_URL: redis://:${REDIS_PASSWORD:-rpgsecret}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-change-in-prod}
+    ports:
+      - "3005:3005"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/chat-service/src:/app/src
+    networks:
+      - rpg_network
+
+  # ─── API Gateway ──────────────────────────────────────
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: rpg_gateway
+    restart: unless-stopped
+    ports:
+      # Porta 80 pode estar em uso; usando 8080 para evitar conflito
+      - "8080:80"
+    depends_on:
+      - auth-service
+      - character-service
+      - chat-service
+    networks:
+      - rpg_network
+
+  # ─── Serviços Pendentes (descomentear quando implementados) ───
+  # user-service:
+  #   build: ./services/user-service
+  #   container_name: rpg_users
+  #   environment:
+  #     PORT: 3002
+  #     DATABASE_URL: postgresql://rpgadmin:rpgsecret@postgres:5432/rpgplatform
+  #   ports:
+  #     - "3002:3002"
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+
+  # map-service:
+  #   build: ./services/map-service
+  #   container_name: rpg_maps
+  #   environment:
+  #     PORT: 3004
+  #     DATABASE_URL: postgresql://rpgadmin:rpgsecret@postgres:5432/rpgplatform
+  #     MONGO_URL: mongodb://rpgadmin:rpgsecret@mongodb:27017/rpg_events?authSource=admin
+  #   ports:
+  #     - "3004:3004"
+
+volumes:
+  postgres_data:
+  mongo_data:
+  redis_data:
+
+networks:
+  rpg_network:
+    name: rpg_network
+    driver: bridge
